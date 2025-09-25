@@ -11,5 +11,5 @@ You can parse local image file with brand new qwen3-vl models.
 
 # Thanks
 
-[Qwen3-VL](https://github.com/QwenLM/Qwen3-VL) 
-[dots-ocr-client](https://github.com/sljeff/dots-ocr-client)
+- [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL) 
+- [dots-ocr-client](https://github.com/sljeff/dots-ocr-client)
