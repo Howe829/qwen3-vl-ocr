@@ -1,0 +1,12 @@
+[project]
+name = "qwen3-vl-ocr"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "dotenv>=0.9.9",
+    "openai>=1.109.1",
+    "pydantic>=2.11.9",
+    "python-magic>=0.4.27",
+]
