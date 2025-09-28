@@ -5,6 +5,11 @@ You can parse local image file with brand new qwen3-vl models.
 - Parse image or pdf to markdown.
 - Extract entities from the image.
 
+# Install
+```bash
+uv add git+https://github.com/Howe829/qwen3-vl-ocr.git
+```
+
 # Todo
 - [ ] support VLLM API
 - [ ] support pdf file
