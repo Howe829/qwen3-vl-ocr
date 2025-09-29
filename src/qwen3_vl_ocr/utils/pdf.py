@@ -1,11 +1,30 @@
 import fitz
 import io
 from PIL import Image
-from utils.image import encode_image
+from pathlib import Path
+from typing import Union
+from io import BytesIO
+from qwen3_vl_ocr.utils.image import encode_image
 
 
-def load_images_from_pdf(pdf_path: str, dpi: int = 200, quality: int = 75):
-    doc = fitz.open(pdf_path)
+def open_document(source: Union[str, Path, bytes, BytesIO]):
+    if isinstance(source, (str, Path)):
+        # Path
+        return fitz.open(str(source))
+    elif isinstance(source, bytes):
+        # bytes
+        return fitz.open(stream=BytesIO(source), filetype="pdf")
+    elif isinstance(source, BytesIO):
+        # BytesIO
+        return fitz.open(stream=source, filetype="pdf")
+    else:
+        raise TypeError("source must be str, Path, bytes or BytesIO")
+
+
+def load_images_from_pdf(
+    source: Union[str, Path, bytes, BytesIO], dpi: int = 200, quality: int = 75
+):
+    doc = open_document(source)
     images = []
     for page in doc:
         pix = page.get_pixmap(dpi=dpi)

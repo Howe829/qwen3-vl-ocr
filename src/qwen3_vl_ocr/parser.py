@@ -1,12 +1,13 @@
 import json
 import asyncio
+from io import BytesIO
 from openai import AsyncOpenAI
 from pathlib import Path
 from pydantic import BaseModel
 from typing import Literal
-from prompts import PROMPTS
-from utils.image import read_image
-from utils.pdf import load_images_from_pdf
+from qwen3_vl_ocr.prompts import PROMPTS
+from qwen3_vl_ocr.utils.image import read_image
+from qwen3_vl_ocr.utils.pdf import load_images_from_pdf
 from typing import get_args, get_origin, List, Union, Type
 
 
@@ -180,12 +181,27 @@ class Qwen3VLParser:
         )
         return completion.choices[0].message.content
 
-    async def parse_pdf(self, pdf_path: str, batch_infer: bool=False) -> str:
-        images = load_images_from_pdf(pdf_path)
+    async def parse_pdf(
+        self, source: Union[str, Path, bytes, BytesIO], batch_infer: bool = False
+    ) -> str:
+        images = load_images_from_pdf(source)
         prompt = self.get_prompt("markdown")
         if batch_infer:
-           return await self.batch_inference(image_urls=images, prompt=prompt)
-            
+            return await self.batch_inference(image_urls=images, prompt=prompt)
+
         tasks = [self.bounded_inference(image, prompt) for image in images]
         results = await asyncio.gather(*tasks)
         return "\n".join(results)
+
+    async def extract_pdf(
+        self,
+        source: Union[str, Path, bytes, BytesIO],
+        structured_model: BaseModel,
+    ) -> str:
+        images = load_images_from_pdf(source)
+        prompt = self.get_prompt("structured")
+        prompt += self.get_field_instructions(structured_model)
+        content = await self.batch_inference(
+            image_urls=images, response_format={"type": "json_object"}, prompt=prompt
+        )
+        return structured_model(**json.loads(content))
