@@ -1,5 +1,6 @@
-import fitz
 import io
+import fitz
+import httpx
 from PIL import Image
 from pathlib import Path
 from typing import Union
@@ -7,10 +8,20 @@ from io import BytesIO
 from qwen3_vl_ocr.utils.image import encode_image
 
 
-def open_document(source: Union[str, Path, bytes, BytesIO]):
+def download_pdf(pdf_url: str) -> BytesIO:
+    response = httpx.get(pdf_url)
+    if response.status_code == 200:
+        return BytesIO(response.content)
+    raise ValueError(f"{pdf_url} download failed, {response.status_code}")
+
+
+def open_document(source: Union[str, Path, bytes, BytesIO]) -> fitz.Document:
     if isinstance(source, (str, Path)):
         # Path
-        return fitz.open(str(source))
+        path = str(source)
+        if path.startswith("http"):
+            return fitz.open(stream=download_pdf(path))
+        return fitz.open(path)
     elif isinstance(source, bytes):
         # bytes
         return fitz.open(stream=BytesIO(source), filetype="pdf")
@@ -23,7 +34,7 @@ def open_document(source: Union[str, Path, bytes, BytesIO]):
 
 def load_images_from_pdf(
     source: Union[str, Path, bytes, BytesIO], dpi: int = 200, quality: int = 75
-):
+) -> list[str]:
     doc = open_document(source)
     images = []
     for page in doc:

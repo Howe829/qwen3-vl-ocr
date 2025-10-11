@@ -1,8 +1,7 @@
+import pytest
 from pydantic import BaseModel
-
 from pydantic import BaseModel, Field
 from typing import List, Optional
-from datetime import date
 
 
 class FoodProduct(BaseModel):
@@ -13,9 +12,19 @@ class FoodProduct(BaseModel):
     standard_code: str = Field(..., description="产品标准代号")
     storage: str = Field(..., description="贮存条件")
     license_number: str = Field(..., description="食品生产许可证编号")
-    manufacture_date: Optional[date] = Field(None, description="生产日期")
+    manufacture_date: Optional[str] = Field(
+        None, description="生产日期 format: YYYY-mm-DD"
+    )
     manufacturer: str = Field(..., description="制造商名称")
     address: str = Field(..., description="生产地址")
     phone: str = Field(..., description="联系电话")
     fax: Optional[str] = Field(None, description="传真号码")
     origin: str = Field(..., description="产地")
+
+
+@pytest.mark.asyncio
+async def test_extract_image(parser):
+    print(FoodProduct.__name__)
+    image_url = "https://ls-pub.oss-cn-beijing.aliyuncs.com/ocr_example5.jpg"
+    result = await parser.extract(image_url, FoodProduct)
+    assert len(result.name) != 0
