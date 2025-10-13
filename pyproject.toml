@@ -1,14 +1,27 @@
 [project]
 name = "qwen3-vl-ocr"
 version = "0.1.0"
-description = "Add your description here"
+description = "A SDK for Qwen3-vl OCR"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "dotenv>=0.9.9",
+    "httpx>=0.28.1",
     "openai>=1.109.1",
     "pillow>=11.3.0",
     "pydantic>=2.11.9",
     "pymupdf>=1.26.4",
     "python-magic>=0.4.27",
+]
+
+# pyproject.toml
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "pytest-asyncio>=1.2.0",
 ]

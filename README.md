@@ -17,11 +17,10 @@ export DASHSCOPE_API_KEY=<YOUR_DASHSCOPE_API_KEY>
 ```
 ```python
 import asyncio
-import os
 from qwen3_vl_ocr.parser import Qwen3VLParser
 
 async def main():
-    parser = Qwen3VLParser(api_key=os.environ["DASHSCOPE_API_KEY"])
+    parser = Qwen3VLParser()
     image_url = "https://raw.githubusercontent.com/QwenLM/Qwen3-VL/refs/heads/main/cookbooks/assets/ocr/ocr_example5.jpg"
     result = await parser.markdown(image_url)
     print(result)
