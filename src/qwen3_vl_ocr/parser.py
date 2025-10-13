@@ -2,14 +2,11 @@ import os
 import re
 import json
 import asyncio
-from io import BytesIO
 from openai import AsyncOpenAI
-from pathlib import Path
 from pydantic import BaseModel
 from typing import Literal
 from qwen3_vl_ocr.prompts import PROMPTS
-from qwen3_vl_ocr.utils.image import read_image
-from qwen3_vl_ocr.utils.pdf import load_images_from_pdf
+from qwen3_vl_ocr.utils.file import FileUtils
 from typing import get_args, get_origin, List, Union, Type
 
 
@@ -101,65 +98,45 @@ class Qwen3VLParser:
 
     async def markdown(
         self,
-        source: Union[str, Path, bytes, BytesIO],
-        min_pixels: int = 512 * 32 * 32,
-        max_pixels: int = 2048 * 32 * 32,
+        source: str,
+        batch_infer: bool = False
     ) -> str:
-        prompt = self._get_prompt("markdown")
-        return await self._inference(
-            image_url=read_image(source),
-            prompt=prompt,
-            min_pixels=min_pixels,
-            max_pixels=max_pixels,
-        )
+        if FileUtils.is_pdf(source):
+            return await self.parse_pdf(source, batch_infer)
+        return await self.parse_image(source)
 
     async def extract(
         self,
-        source: Union[str, Path, bytes, BytesIO],
+        source: str,
         structured_model: BaseModel,
-        min_pixels: int = 512 * 32 * 32,
-        max_pixels: int = 2048 * 32 * 32,
     ) -> BaseModel:
-        prompt = self._get_prompt("structured", structured_model=structured_model)
-        content = await self._inference(
-            image_url=self.get_image(image),
-            prompt=prompt,
-            min_pixels=min_pixels,
-            max_pixels=max_pixels,
-        )
-        return self._format_structured_result(content, structured_model)
+        if FileUtils.is_pdf(source):
+            return await self.extract_pdf(source, structured_model)
+        return await self.extract_image(source, structured_model)
 
     async def parse_image(
         self,
-        image: str,
-        min_pixels: int = 512 * 32 * 32,
-        max_pixels: int = 2048 * 32 * 32,
+        source: str,
     ) -> str:
         prompt = self._get_prompt("markdown")
         return await self._inference(
-            image_url=self.get_image(image),
+            image_url=FileUtils.read_image(source),
             prompt=prompt,
-            min_pixels=min_pixels,
-            max_pixels=max_pixels,
         )
 
     async def extract_image(
         self,
-        image: str,
+        source: str,
         structured_model: BaseModel,
-        min_pixels: int = 512 * 32 * 32,
-        max_pixels: int = 2048 * 32 * 32,
     ) -> BaseModel:
         prompt = self._get_prompt("structured", structured_model=structured_model)
         content = await self._inference(
-            image_url=self.get_image(image),
+            image_url=FileUtils.read_image(source),
             prompt=prompt,
-            min_pixels=min_pixels,
-            max_pixels=max_pixels,
         )
         return self._format_structured_result(content, structured_model)
 
-    def _format_structured_result(self, result: str, structured_model: Type[BaseModel]):
+    def _format_structured_result(self, result: str, structured_model: Type[BaseModel]) -> BaseModel:
         try:
             return structured_model(**json.loads(result))
         except json.decoder.JSONDecodeError:
@@ -224,9 +201,9 @@ class Qwen3VLParser:
         return completion.choices[0].message.content
 
     async def parse_pdf(
-        self, source: Union[str, Path, bytes, BytesIO], batch_infer: bool = False
+        self, source: str, batch_infer: bool = False
     ) -> str:
-        images = load_images_from_pdf(source)
+        images = FileUtils.load_images_from_pdf(source)
         prompt = self._get_prompt("markdown")
         if batch_infer:
             return await self._batch_inference(image_urls=images, prompt=prompt)
@@ -237,10 +214,10 @@ class Qwen3VLParser:
 
     async def extract_pdf(
         self,
-        source: Union[str, Path, bytes, BytesIO],
-        structured_model: BaseModel,
-    ) -> str:
-        images = load_images_from_pdf(source)
+        source: str,
+        structured_model: type[BaseModel],
+    ) -> BaseModel:
+        images = FileUtils.load_images_from_pdf(source)
         prompt = self._get_prompt("structured", structured_model=structured_model)
         content = await self._batch_inference(
             image_urls=images, prompt=prompt
